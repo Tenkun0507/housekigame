@@ -7,7 +7,6 @@ import inspect
 import itertools
 import json
 import random
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -170,6 +169,11 @@ def simulate_batch(args):
 
 
 def main():
+    # Multiprocessing is available in desktop Python, but intentionally absent
+    # from Pyodide. Import it only for the command-line runner so the browser
+    # can reuse the exact same simulation engine.
+    from concurrent.futures import ProcessPoolExecutor
+
     parser = argparse.ArgumentParser()
     parser.add_argument("config")
     parser.add_argument("--games", type=int, help="Override games per player count")

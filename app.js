@@ -49,7 +49,9 @@ function makeWorker() {
     } else if(data.type==="result") {
       latest=data; renderResults(data.report); finishRun("完了！");
     } else if(data.type==="error") {
-      $("configError").textContent=data.message; finishRun("エラーが発生しました");
+      $("configError").textContent=data.message || "計算エンジンの読み込みに失敗しました。ページを再読み込みしてね。";
+      finishRun("エラーが発生しました");
+      if (!$("engineStatus").classList.contains("ready")) $("runButton").disabled=true;
     }
   };
 }
