@@ -38,6 +38,7 @@ def summarize(rows):
             int(seat in r["winners"]) / len(r["winners"]) for r in relevant
         ]))
     available_purple = sum(r["players"] * r["purple_initial"] for r in rows)
+    tie_pct = 100 * np.mean([len(r["winners"]) > 1 for r in rows])
     return {
         "games": games,
         "mean_turns": turns / games,
@@ -49,6 +50,8 @@ def summarize(rows):
         "card_slot_pct": (slots / slots.sum() * 100).tolist(),
         "seat_win_pct": seats,
         "last_turn_leader_change_pct": 100 * np.mean([r["last_changed"] for r in rows]),
+        "tie_pct": tie_pct,
+        "unique_win_pct": 100 - tie_pct,
         "purple_spent_pct": 100 * payments[6] / available_purple if available_purple else 0,
     }
 

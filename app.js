@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const BUILD_VERSION = "20261209-3";
+const BUILD_VERSION = "20261209-4";
 const colors = {red:"#dc554e",blue:"#3974c5",green:"#1f9d73",yellow:"#d7a80d",black:"#343a40",white:"#aab4b0"};
 const labels = {red:"赤",blue:"青",green:"緑",yellow:"黄",black:"黒",white:"白"};
 const colorOrder = ["red","blue","green","yellow","black","white"];
@@ -22,6 +22,9 @@ function setConfig(config) {
   $("purplePoints").value=config.purple.points_each;
   $("cardsPerPlayer").value=config.ending.cards_per_player;
   $("emptyColors").value=config.ending.empty_market_colors;
+  $("whiteSetSize").value=config.bonuses.white_set.size;
+  $("whiteSetPoints").value=config.bonuses.white_set.points;
+  $("rainbowPoints").value=config.bonuses.rainbow_set.points;
   renderTracks(config.tracks);
 }
 
@@ -54,6 +57,9 @@ function currentConfig() {
   config.purple.points_each=Number($("purplePoints").value);
   config.ending.cards_per_player=Number($("cardsPerPlayer").value);
   config.ending.empty_market_colors=Number($("emptyColors").value);
+  config.bonuses.white_set.size=Number($("whiteSetSize").value);
+  config.bonuses.white_set.points=Number($("whiteSetPoints").value);
+  config.bonuses.rainbow_set.points=Number($("rainbowPoints").value);
   if (!config.players.length) throw new Error("参加人数を1つ以上選んでね");
   return config;
 }
@@ -99,7 +105,7 @@ function cancelRun() { worker.terminate(); makeWorker(); finishRun("中止しま
 function metric(value,label){return `<div class="metric"><strong>${value}</strong><span>${label}</span></div>`}
 function renderResults(report) {
   const s=report.overall;
-  $("summaryCards").innerHTML=metric(report.games.toLocaleString(),"総試合数")+metric(s.mean_turns.toFixed(1),"平均手番数")+metric(`${s.purple_spent_pct.toFixed(1)}%`,"紫消費率")+metric(`${s.last_turn_leader_change_pct.toFixed(1)}%`,"最終手番で首位交代");
+  $("summaryCards").innerHTML=metric(report.games.toLocaleString(),"総試合数")+metric(s.mean_turns.toFixed(1),"平均手番数")+metric(`${s.purple_spent_pct.toFixed(1)}%`,"紫消費率")+metric(`${s.unique_win_pct.toFixed(1)}%`,"単独勝者で決着")+metric(`${s.last_turn_leader_change_pct.toFixed(1)}%`,"最終手番で首位交代");
   renderBars("decisiveChart",s.color_decisive_pct,"%",Math.max(100,...Object.values(s.color_decisive_pct)));
   renderBars("targetChart",s.operation_targets,"",Math.max(1,...Object.values(s.operation_targets)));
   const g=report.highlights.closest_finish;

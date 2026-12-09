@@ -15,6 +15,7 @@ import market as gm
 
 COLORS = ["red", "blue", "green", "yellow", "black", "white"]
 LETTER_ORDER = "RBGYKW"
+BASE_POLICIES = dict(gm.POLICIES)
 
 
 def bonus_function(config):
@@ -59,6 +60,12 @@ def configure_market(config):
         gm.CARDS = built
 
     gm.bonus_value = bonus_function(config)
+    gm.TIE_WIN_VALUE = float(config.get("ai", {}).get("tie_win_value", 0.05))
+    rival_floor = float(config.get("ai", {}).get("rival_weight_floor", 0.9))
+    gm.POLICIES = {
+        name: (traits[0], max(traits[1], rival_floor), *traits[2:])
+        for name, traits in BASE_POLICIES.items()
+    }
 
 
 def operation_arrays(config):

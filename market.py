@@ -68,6 +68,7 @@ for d in range(6):
 SET_POINTS = 0
 YELLOW_POINTS = 0
 SET_COLORS = [0, 1, 2, 3, 5]
+TIE_WIN_VALUE = 0.05
 
 def bonus_value(h, build=0.0):
     white = h[...,5]
@@ -93,7 +94,8 @@ def terminal_card_score(base, lead, tied_rivals, rem, dice, printed, exp_gain,
         return base, 0.0, None
     ends = np.ones(len(faces), dtype=bool) if at_limit else ((faces >= rem).sum(axis=1) >= 2)
     margins = lead + gain @ prices + bonus_value(after_hands) - before_exact
-    win_share = (margins > 0) + (margins == 0) / (1 + tied_rivals)
+    # A unique win is the shared goal. A tie is only a small fallback.
+    win_share = (margins > 0) + (margins == 0) * TIE_WIN_VALUE
     end_chance = float(weights[ends].sum())
     end_value = float(weights[ends] @ win_share[ends])
     continues = ~ends

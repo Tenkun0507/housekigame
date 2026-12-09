@@ -1,6 +1,6 @@
 let pyodide;
 let initializationError = null;
-const BUILD_VERSION = "20261209-3";
+const BUILD_VERSION = "20261209-4";
 
 async function initialize() {
   importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
