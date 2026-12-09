@@ -1,11 +1,13 @@
 let pyodide;
+let initializationError = null;
+const BUILD_VERSION = "20261209-2";
 
 async function initialize() {
   importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
   pyodide = await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.27.7/full/"});
   await pyodide.loadPackage("numpy");
   for (const file of ["market.py","simulate.py","analyze.py","browser_runner.py"]) {
-    const response = await fetch(file);
+    const response = await fetch(`${file}?v=${BUILD_VERSION}`, {cache:"no-store"});
     if (!response.ok) throw new Error(`${file} を読み込めませんでした`);
     pyodide.FS.writeFile(file, await response.text());
   }
@@ -13,12 +15,20 @@ async function initialize() {
   postMessage({type:"ready"});
 }
 
-const initialized = initialize().catch(error => postMessage({type:"error", message:error.message}));
+const initialized = initialize().then(
+  () => true,
+  error => {
+    initializationError = error;
+    postMessage({type:"error", phase:"initialize", message:error.message || String(error)});
+    return false;
+  }
+);
 
 onmessage = async event => {
   if (event.data.type !== "run") return;
   try {
-    await initialized;
+    const ready = await initialized;
+    if (!ready) throw initializationError || new Error("計算エンジンを初期化できませんでした");
     const config = event.data.config;
     const rows = [];
     const games = Number(config.games_per_player_count);

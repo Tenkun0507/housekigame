@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id);
+const BUILD_VERSION = "20261209-2";
 const colors = {red:"#dc554e",blue:"#3974c5",green:"#1f9d73",yellow:"#d7a80d",black:"#343a40",white:"#aab4b0"};
 const labels = {red:"赤",blue:"青",green:"緑",yellow:"黄",black:"黒",white:"白"};
 let defaultConfig, worker, latest;
@@ -39,7 +40,7 @@ function currentConfig() {
 }
 
 function makeWorker() {
-  worker = new Worker("sim-worker.js");
+  worker = new Worker(`sim-worker.js?v=${BUILD_VERSION}`);
   worker.onmessage = ({data}) => {
     if(data.type==="ready") {
       $("engineStatus").classList.add("ready"); $("engineStatus").lastChild.textContent="計算エンジン準備完了";
@@ -51,7 +52,10 @@ function makeWorker() {
     } else if(data.type==="error") {
       $("configError").textContent=data.message || "計算エンジンの読み込みに失敗しました。ページを再読み込みしてね。";
       finishRun("エラーが発生しました");
-      if (!$("engineStatus").classList.contains("ready")) $("runButton").disabled=true;
+      if (data.phase === "initialize" || !$("engineStatus").classList.contains("ready")) {
+        $("runButton").disabled=true;
+        $("engineStatus").lastChild.textContent="計算エンジン読込失敗";
+      }
     }
   };
 }
