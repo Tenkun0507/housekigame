@@ -1,8 +1,9 @@
 const $ = id => document.getElementById(id);
-const BUILD_VERSION = "20261209-2";
+const BUILD_VERSION = "20261209-3";
 const colors = {red:"#dc554e",blue:"#3974c5",green:"#1f9d73",yellow:"#d7a80d",black:"#343a40",white:"#aab4b0"};
 const labels = {red:"赤",blue:"青",green:"緑",yellow:"黄",black:"黒",white:"白"};
-let defaultConfig, worker, latest;
+const colorOrder = ["red","blue","green","yellow","black","white"];
+let defaultConfig, worker, latest, seedRunning=false;
 
 async function loadConfig() {
   defaultConfig = await fetch("configs/condition_e.json").then(r => r.json());
@@ -12,7 +13,7 @@ async function loadConfig() {
 function setConfig(config) {
   $("configEditor").value = JSON.stringify(config,null,2);
   $("games").value = config.games_per_player_count;
-  [...$("players").options].forEach(o => o.selected=config.players.includes(Number(o.value)));
+  document.querySelectorAll('input[name="players"]').forEach(input => input.checked=config.players.includes(Number(input.value)));
   $("maxColors").value=config.market_operation.max_colors_per_action;
   $("sameSpaces").value=config.market_operation.same_color_spaces;
   $("differentSpaces").value=config.market_operation.different_color_spaces;
@@ -21,12 +22,30 @@ function setConfig(config) {
   $("purplePoints").value=config.purple.points_each;
   $("cardsPerPlayer").value=config.ending.cards_per_player;
   $("emptyColors").value=config.ending.empty_market_colors;
+  renderTracks(config.tracks);
+}
+
+function renderTracks(tracks) {
+  const positions=tracks.red.map((_,i)=>i-8);
+  $("tracksEditor").innerHTML=`<thead><tr><th>色＼位置</th>${positions.map(p=>`<th class="position">${p>0?'+':''}${p}</th>`).join('')}</tr></thead><tbody>`+
+    colorOrder.map(color=>`<tr><th style="color:${colors[color]}">${labels[color]}</th>${tracks[color].map((value,i)=>`<td><input class="track-value" data-color="${color}" data-index="${i}" type="number" value="${value}" aria-label="${labels[color]} ${positions[i]}マス"></td>`).join('')}</tr>`).join('')+`</tbody>`;
+}
+
+function tracksFromTable() {
+  const tracks=Object.fromEntries(colorOrder.map(color=>[color,[]]));
+  document.querySelectorAll('.track-value').forEach(input=>tracks[input.dataset.color][Number(input.dataset.index)]=Number(input.value));
+  return tracks;
+}
+
+function syncTracksToJson() {
+  try { const config=JSON.parse($("configEditor").value); config.tracks=tracksFromTable(); $("configEditor").value=JSON.stringify(config,null,2); } catch (_) {}
 }
 
 function currentConfig() {
   const config=JSON.parse($("configEditor").value);
   config.games_per_player_count=Number($("games").value);
-  config.players=[...$("players").selectedOptions].map(o=>Number(o.value));
+  config.players=[...document.querySelectorAll('input[name="players"]:checked')].map(input=>Number(input.value));
+  config.tracks=tracksFromTable();
   config.market_operation.max_colors_per_action=Number($("maxColors").value);
   config.market_operation.same_color_spaces=Number($("sameSpaces").value);
   config.market_operation.different_color_spaces=Number($("differentSpaces").value);
@@ -49,7 +68,10 @@ function makeWorker() {
       const pct=100*data.completed/data.total; $("progressBar").style.width=`${pct}%`; $("progressText").textContent=`${data.completed.toLocaleString()} / ${data.total.toLocaleString()}戦`;
     } else if(data.type==="result") {
       latest=data; renderResults(data.report); finishRun("完了！");
+    } else if(data.type==="seedResult") {
+      seedRunning=false; $("seedButton").disabled=false; $("seedStatus").textContent="再現完了"; renderSeedDetail(data.game);
     } else if(data.type==="error") {
+      if (seedRunning) { seedRunning=false; $("seedButton").disabled=false; $("seedStatus").textContent=`再現エラー：${data.message}`; return; }
       $("configError").textContent=data.message || "計算エンジンの読み込みに失敗しました。ページを再読み込みしてね。";
       finishRun("エラーが発生しました");
       if (data.phase === "initialize" || !$("engineStatus").classList.contains("ready")) {
@@ -83,7 +105,24 @@ function renderResults(report) {
   const g=report.highlights.closest_finish;
   const margin=[...g.scores].sort((a,b)=>b-a); const gap=margin[0]-margin[1];
   $("highlightGame").innerHTML=`<p>最僅差ゲーム（seed: ${g.seed}）</p><div class="game-grid"><div><span>人数</span><b>${g.players}人</b></div><div><span>手番数</span><b>${g.turns}</b></div><div><span>得点</span><b>${g.scores.join(" / ")}</b></div><div><span>1・2位差</span><b>${gap.toFixed(1)}点</b></div></div>`;
+  $("notableGames").innerHTML=report.notable_games.map(game=>`<button class="seed-chip" data-seed="${game.seed}" data-players="${game.players}">${game.reason}<small>${game.players}人・${game.turns}手番</small><small>${game.seed}</small></button>`).join('');
+  document.querySelectorAll('.seed-chip').forEach(button=>button.onclick=()=>{$("seedInput").value=button.dataset.seed;$("seedPlayers").value=button.dataset.players;$("seedInput").scrollIntoView({behavior:'smooth',block:'center'});});
   $("results").hidden=false; $("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function runSeed() {
+  try {
+    const seed=Number($("seedInput").value), players=Number($("seedPlayers").value);
+    if (!Number.isInteger(seed)) throw new Error('シード値を入力してね');
+    seedRunning=true; $("seedButton").disabled=true; $("seedStatus").textContent="1試合を再現中…"; $("seedDetail").innerHTML="";
+    worker.postMessage({type:'runSeed',config:latest?.config || currentConfig(),seed,players});
+  } catch(error) { $("seedStatus").textContent=error.message; }
+}
+
+function renderSeedDetail(game) {
+  const actionText=turn=>turn.operation?.length ? turn.operation.map(([target,payment,delta])=>`${labels[colorOrder[target]]}を${delta>0?'+':''}${delta}（${payment===6?'紫':labels[colorOrder[payment]]}払い）`).join('、') : turn.card ? `カード${turn.card[1]+1}を獲得` : 'パス';
+  const rows=game.history.map(turn=>`<tr><td>${turn.turn}</td><td>P${turn.player+1}</td><td>${actionText(turn)}</td><td>${turn.prices.join(' / ')}</td><td>${turn.scores.join(' / ')}</td><td>${turn.stock.join(' / ')}</td></tr>`).join('');
+  $("seedDetail").innerHTML=`<div class="game-grid"><div><span>勝者</span><b>${game.winners.map(i=>`P${i+1}`).join('・')}</b></div><div><span>最終得点</span><b>${game.scores.join(' / ')}</b></div><div><span>最終相場</span><b>${game.prices.join(' / ')}</b></div><div><span>終了理由</span><b>${game.trigger}</b></div></div><p>表内の色順：赤 / 青 / 緑 / 黄 / 黒 / 白</p><div class="turn-scroll"><table class="turn-table"><thead><tr><th>手番</th><th>人</th><th>行動</th><th>相場</th><th>暫定得点</th><th>市場在庫</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function renderBars(id,data,suffix,max) {
@@ -94,7 +133,10 @@ function download(name,text,type="application/json") {const a=document.createEle
 
 $("runButton").onclick=startRun; $("cancelButton").onclick=cancelRun;
 $("resetButton").onclick=()=>setConfig(structuredClone(defaultConfig));
+$("applyJsonButton").onclick=()=>{try{setConfig(JSON.parse($("configEditor").value));$("configError").textContent="";}catch(error){$("configError").textContent=`JSONエラー：${error.message}`;}};
+$("seedButton").onclick=runSeed;
 $("downloadAnalysis").onclick=()=>download("gem-market-analysis.json",JSON.stringify(latest.report,null,2));
 $("downloadGames").onclick=()=>download("gem-market-games.jsonl",latest.rows.map(r=>JSON.stringify(r)).join("\n")+"\n","application/x-ndjson");
 $("configEditor").addEventListener("input",()=>{$("configError").textContent=""});
+$("tracksEditor").addEventListener("input",syncTracksToJson);
 loadConfig().catch(e=>$("configError").textContent=e.message); makeWorker();

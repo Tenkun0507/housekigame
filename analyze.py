@@ -17,6 +17,7 @@ def main(path):
     for n in sorted({r["players"] for r in rows}):
         report["by_players"][str(n)] = summarize([r for r in rows if r["players"] == n])
     report["highlights"] = highlights(rows)
+    report["notable_games"] = notable_games(rows)
     target = Path(path).with_name(Path(path).stem.replace("-games", "-analysis") + ".json")
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2))
     print(target)
@@ -63,6 +64,32 @@ def highlights(rows):
         "most_market_operations": max(rows, key=lambda r: sum(r["targets"])),
         "blue_decisive_high_score": max((r for r in rows if r["decisive"][1]), key=lambda r: max(r["scores"]), default=None),
     }
+
+
+def notable_games(rows):
+    """Return five distinct games selected for different kinds of drama."""
+    def margin(r):
+        scores = sorted(r["scores"], reverse=True)
+        return scores[0] - scores[1]
+    candidates = [
+        ("超接戦", min(rows, key=margin)),
+        ("大逆転", max(rows, key=lambda r: (r["last_changed"], max(r["scores"])) )),
+        ("市場大荒れ", max(rows, key=lambda r: sum(r["targets"]))),
+        ("青が決め手", max(rows, key=lambda r: (r["decisive"][1], max(r["scores"])) )),
+        ("最高得点", max(rows, key=lambda r: max(r["scores"]))),
+    ]
+    result, used = [], set()
+    for reason, row in candidates:
+        key = (row["players"], row["seed"])
+        if key not in used:
+            result.append({"reason": reason, "players": row["players"], "seed": row["seed"], "scores": row["scores"], "turns": row["turns"]})
+            used.add(key)
+    for row in sorted(rows, key=lambda r: (margin(r), -sum(r["targets"]))):
+        key = (row["players"], row["seed"])
+        if key not in used and len(result) < 5:
+            result.append({"reason": "注目局", "players": row["players"], "seed": row["seed"], "scores": row["scores"], "turns": row["turns"]})
+            used.add(key)
+    return result[:5]
 
 
 if __name__ == "__main__":

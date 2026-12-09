@@ -1,6 +1,6 @@
 let pyodide;
 let initializationError = null;
-const BUILD_VERSION = "20261209-2";
+const BUILD_VERSION = "20261209-3";
 
 async function initialize() {
   importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
@@ -25,11 +25,19 @@ const initialized = initialize().then(
 );
 
 onmessage = async event => {
-  if (event.data.type !== "run") return;
+  if (!['run','runSeed'].includes(event.data.type)) return;
   try {
     const ready = await initialized;
     if (!ready) throw initializationError || new Error("計算エンジンを初期化できませんでした");
     const config = event.data.config;
+    if (event.data.type === 'runSeed') {
+      pyodide.globals.set("config_json", JSON.stringify(config));
+      pyodide.globals.set("seed_players", event.data.players);
+      pyodide.globals.set("chosen_seed", event.data.seed);
+      const raw = await pyodide.runPythonAsync("browser_runner.run_seed(config_json, seed_players, chosen_seed)");
+      postMessage({type:"seedResult", game:JSON.parse(raw)});
+      return;
+    }
     const rows = [];
     const games = Number(config.games_per_player_count);
     const total = games * config.players.length;
@@ -50,7 +58,7 @@ onmessage = async event => {
     }
     pyodide.globals.set("rows_json", JSON.stringify(rows));
     const report = JSON.parse(await pyodide.runPythonAsync("browser_runner.build_report(rows_json)"));
-    postMessage({type:"result", report, rows});
+    postMessage({type:"result", report, rows, config});
   } catch (error) {
     postMessage({type:"error", message:error.message || String(error)});
   }

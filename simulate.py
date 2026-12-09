@@ -155,7 +155,7 @@ def simulate_batch(args):
             for target, payment, _ in turn["operation"] or []:
                 targets[target] += 1
                 payments[payment] += 1
-        rows.append({
+        row = {
             "players": n, "seed": seed, "turns": result["turns"],
             "purple_initial": config["purple"]["initial"],
             "trigger": result["trigger"], "scores": scores.tolist(),
@@ -164,7 +164,10 @@ def simulate_batch(args):
             "decisive": decisive, "targets": targets.tolist(),
             "payments": payments.tolist(), "card_slots": result["picks"].tolist(),
             "last_changed": bool(result["last_changed"]),
-        })
+        }
+        if config.get("_include_history"):
+            row["history"] = result["history"]
+        rows.append(row)
     return rows
 
 
