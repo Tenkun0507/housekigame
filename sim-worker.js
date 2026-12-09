@@ -1,6 +1,6 @@
 let pyodide;
 let initializationError = null;
-const BUILD_VERSION = "20261209-4";
+const BUILD_VERSION = "20261209-6";
 
 async function initialize() {
   importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
@@ -25,11 +25,25 @@ const initialized = initialize().then(
 );
 
 onmessage = async event => {
-  if (!['run','runSeed'].includes(event.data.type)) return;
+  if (!['run','runSeed','buildPack'].includes(event.data.type)) return;
   try {
     const ready = await initialized;
     if (!ready) throw initializationError || new Error("計算エンジンを初期化できませんでした");
     const config = event.data.config;
+    if (event.data.type === 'buildPack') {
+      const games = [];
+      for (let i=0; i<event.data.notable.length; i++) {
+        const item = event.data.notable[i];
+        pyodide.globals.set("config_json", JSON.stringify(config));
+        pyodide.globals.set("seed_players", item.players);
+        pyodide.globals.set("chosen_seed", item.seed);
+        const raw = await pyodide.runPythonAsync("browser_runner.run_seed(config_json, seed_players, chosen_seed)");
+        games.push({reason:item.reason, game:JSON.parse(raw)});
+        postMessage({type:"packProgress", completed:i+1, total:event.data.notable.length});
+      }
+      postMessage({type:"packResult", pack:{format:"gem-market-ai-pack-v1", created_at:new Date().toISOString(), config, report:event.data.report, notable_games:games}});
+      return;
+    }
     if (event.data.type === 'runSeed') {
       pyodide.globals.set("config_json", JSON.stringify(config));
       pyodide.globals.set("seed_players", event.data.players);

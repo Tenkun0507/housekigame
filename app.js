@@ -1,12 +1,12 @@
 const $ = id => document.getElementById(id);
-const BUILD_VERSION = "20261209-4";
+const BUILD_VERSION = "20261209-6";
 const colors = {red:"#dc554e",blue:"#3974c5",green:"#1f9d73",yellow:"#d7a80d",black:"#343a40",white:"#aab4b0"};
 const labels = {red:"赤",blue:"青",green:"緑",yellow:"黄",black:"黒",white:"白"};
 const colorOrder = ["red","blue","green","yellow","black","white"];
-let defaultConfig, worker, latest, seedRunning=false;
+let defaultConfig, worker, latest, seedRunning=false, packRunning=false;
 
 async function loadConfig() {
-  defaultConfig = await fetch("configs/condition_e.json").then(r => r.json());
+  defaultConfig = await fetch(`configs/condition_e.json?v=${BUILD_VERSION}`, {cache:"no-store"}).then(r => r.json());
   setConfig(structuredClone(defaultConfig));
 }
 
@@ -76,7 +76,13 @@ function makeWorker() {
       latest=data; renderResults(data.report); finishRun("完了！");
     } else if(data.type==="seedResult") {
       seedRunning=false; $("seedButton").disabled=false; $("seedStatus").textContent="再現完了"; renderSeedDetail(data.game);
+    } else if(data.type==="packProgress") {
+      $("packStatus").textContent=`AI解析パック作成中：名勝負 ${data.completed} / ${data.total}`;
+    } else if(data.type==="packResult") {
+      packRunning=false; $("downloadPack").disabled=false; $("packStatus").textContent="AI解析パックをダウンロードしました。このJSONをChatGPTへ送ってね。";
+      download("gem-market-ai-pack.json",JSON.stringify(data.pack,null,2));
     } else if(data.type==="error") {
+      if (packRunning) { packRunning=false; $("downloadPack").disabled=false; $("packStatus").textContent=`パック作成エラー：${data.message}`; return; }
       if (seedRunning) { seedRunning=false; $("seedButton").disabled=false; $("seedStatus").textContent=`再現エラー：${data.message}`; return; }
       $("configError").textContent=data.message || "計算エンジンの読み込みに失敗しました。ページを再読み込みしてね。";
       finishRun("エラーが発生しました");
@@ -131,6 +137,12 @@ function renderSeedDetail(game) {
   $("seedDetail").innerHTML=`<div class="game-grid"><div><span>勝者</span><b>${game.winners.map(i=>`P${i+1}`).join('・')}</b></div><div><span>最終得点</span><b>${game.scores.join(' / ')}</b></div><div><span>最終相場</span><b>${game.prices.join(' / ')}</b></div><div><span>終了理由</span><b>${game.trigger}</b></div></div><p>表内の色順：赤 / 青 / 緑 / 黄 / 黒 / 白</p><div class="turn-scroll"><table class="turn-table"><thead><tr><th>手番</th><th>人</th><th>行動</th><th>相場</th><th>暫定得点</th><th>市場在庫</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+function buildAnalysisPack() {
+  if (!latest) return;
+  packRunning=true; $("downloadPack").disabled=true; $("packStatus").textContent="名勝負5件を詳しく再現しています…";
+  worker.postMessage({type:'buildPack',config:latest.config,report:latest.report,notable:latest.report.notable_games});
+}
+
 function renderBars(id,data,suffix,max) {
   $(id).innerHTML=Object.entries(data).map(([key,value])=>`<div class="bar-row"><b>${labels[key]}</b><div class="bar-track"><div class="bar" style="width:${100*value/max}%;background:${colors[key]}"></div></div><span class="bar-value">${Number(value).toFixed(suffix?1:0)}${suffix}</span></div>`).join("");
 }
@@ -141,6 +153,7 @@ $("runButton").onclick=startRun; $("cancelButton").onclick=cancelRun;
 $("resetButton").onclick=()=>setConfig(structuredClone(defaultConfig));
 $("applyJsonButton").onclick=()=>{try{setConfig(JSON.parse($("configEditor").value));$("configError").textContent="";}catch(error){$("configError").textContent=`JSONエラー：${error.message}`;}};
 $("seedButton").onclick=runSeed;
+$("downloadPack").onclick=buildAnalysisPack;
 $("downloadAnalysis").onclick=()=>download("gem-market-analysis.json",JSON.stringify(latest.report,null,2));
 $("downloadGames").onclick=()=>download("gem-market-games.jsonl",latest.rows.map(r=>JSON.stringify(r)).join("\n")+"\n","application/x-ndjson");
 $("configEditor").addEventListener("input",()=>{$("configError").textContent=""});

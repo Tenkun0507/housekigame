@@ -65,9 +65,10 @@
     <section id="results" class="panel results" hidden>
       <div class="section-head">
         <div><p class="kicker">RESULT</p><h2>分析結果</h2></div>
-        <div class="button-group"><button id="downloadAnalysis" class="ghost">分析JSON</button><button id="downloadGames" class="ghost">全試合JSONL</button></div>
+        <div class="button-group"><button id="downloadPack" class="primary">AI解析パック</button><button id="downloadAnalysis" class="ghost">分析JSON</button><button id="downloadGames" class="ghost">全試合JSONL</button></div>
       </div>
       <div id="summaryCards" class="summary-cards"></div>
+      <p id="packStatus" class="hint"></p>
       <article class="notable"><h3>名勝負候補</h3><p>シード値を押すと下の検索欄へ入る。人数とセットで再現してね。</p><div id="notableGames" class="notable-grid"></div></article>
       <div class="charts">
         <article><h3>各色が勝敗を左右した割合</h3><p>その色を全員から取り除くと勝者が変わる試合の割合。</p><div id="decisiveChart"></div></article>
@@ -82,6 +83,6 @@
   </main>
 
   <footer>Gem Market Lab · 条件Eを初期設定として搭載</footer>
-  <script src="app.js?v=20261209-4"></script>
+  <script src="app.js?v=20261209-6"></script>
 </body>
 </html>
