@@ -1,6 +1,17 @@
 # Gem Market Simulator
 
-宝石市場のルールをJSONで変更し、適応型AIで大量対戦・分析するための実験環境。
+宝石市場のルールを変更し、適応型AIで大量対戦・分析するための実験サイト。GitHub Pages版とPython版の両方を収録。
+
+## GitHub Pagesで使う
+
+このリポジトリをGitHubへpushすると、`pages.yml` がサイトを自動公開する。
+
+1. GitHubのリポジトリで `Settings` → `Pages` を開く
+2. `Build and deployment` のSourceを `GitHub Actions` にする
+3. `Actions` の `deploy-github-pages` が完了するのを待つ
+4. 表示されたURLを開く
+
+サイトでは主要ルールを入力欄から変更でき、詳細ルールはJSONで直接編集できる。計算はPyodideを使ってブラウザ内で行うため、結果や設定が外部サーバーへ送信されることはない。
 
 ## できること
 
@@ -52,7 +63,7 @@ python compare.py results/condition-e-analysis.json results/another-rule-analysi
 
 ## GitHubでの運用
 
-GitHub Actionsはpush時に各人数10戦だけ行い、設定ミスやクラッシュを検出する。本番の1万戦以上はローカルPCやCodespacesで実行し、分析JSONだけをIssueやチャットへ共有するのがおすすめ。
+GitHub Actionsはpush時に各人数10戦だけ行い、設定ミスやクラッシュを検出する。ブラウザ版でも1万戦を実行できるが端末性能によって時間がかかるため、大規模比較はPython版も選べる。
 
 ## 壁打ち用に共有するファイル
 

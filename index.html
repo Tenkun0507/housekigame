@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="宝石市場のルールを変更して、ブラウザ内で大量対戦を分析するシミュレーター">
+  <title>宝石市場ラボ</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">GEM MARKET SIMULATOR</p>
+      <h1>宝石市場ラボ</h1>
+      <p>ルールをいじる。AIに戦わせる。面白さの鉱脈を掘り当てる。</p>
+    </div>
+    <div id="engineStatus" class="engine-status"><span></span>計算エンジン準備中</div>
+  </header>
+
+  <main>
+    <section class="panel controls">
+      <div class="section-head">
+        <div><p class="kicker">EXPERIMENT</p><h2>実験条件</h2></div>
+        <button id="resetButton" class="ghost">Eルールに戻す</button>
+      </div>
+
+      <div class="control-grid">
+        <label>各人数の試合数<input id="games" type="number" min="1" max="50000" step="100" value="1000"></label>
+        <label>参加人数<select id="players" multiple size="3"><option value="3" selected>3人</option><option value="4" selected>4人</option><option value="5" selected>5人</option></select></label>
+        <label>市場操作の色数<select id="maxColors"><option value="1">1色</option><option value="2">最大2色</option></select></label>
+        <label>同色支払いの移動<input id="sameSpaces" type="number" min="1" max="5" value="2"></label>
+        <label>異色支払いの移動<input id="differentSpaces" type="number" min="1" max="5" value="1"></label>
+        <label>紫支払いの移動<input id="purpleSpaces" type="number" min="1" max="5" value="1"></label>
+        <label>紫の初期数<input id="purpleInitial" type="number" min="0" max="20" value="3"></label>
+        <label>紫1個の得点<input id="purplePoints" type="number" min="-30" max="30" value="-5"></label>
+        <label>カード終了枚数／人<input id="cardsPerPlayer" type="number" min="1" max="20" value="4"></label>
+        <label>枯渇終了の色数<input id="emptyColors" type="number" min="1" max="6" value="2"></label>
+      </div>
+
+      <details>
+        <summary>全ルールをJSONで編集</summary>
+        <p class="hint">相場17マス、在庫、ボーナス、カード構成、乱数シードまで変更できる。</p>
+        <textarea id="configEditor" spellcheck="false" aria-label="ルール設定JSON"></textarea>
+        <p id="configError" class="error" role="alert"></p>
+      </details>
+
+      <div class="run-row">
+        <button id="runButton" class="primary" disabled>シミュレーション開始</button>
+        <button id="cancelButton" class="danger" hidden>中止</button>
+        <div class="progress-wrap"><div id="progressBar"></div></div>
+        <span id="progressText">エンジンを読み込んでいます</span>
+      </div>
+      <p class="local-note">計算はこのブラウザ内だけで実行。初回は計算エンジンの読込に少し時間がかかる。</p>
+    </section>
+
+    <section id="results" class="panel results" hidden>
+      <div class="section-head">
+        <div><p class="kicker">RESULT</p><h2>分析結果</h2></div>
+        <div class="button-group"><button id="downloadAnalysis" class="ghost">分析JSON</button><button id="downloadGames" class="ghost">全試合JSONL</button></div>
+      </div>
+      <div id="summaryCards" class="summary-cards"></div>
+      <div class="charts">
+        <article><h3>各色が勝敗を左右した割合</h3><p>その色を全員から取り除くと勝者が変わる試合の割合。</p><div id="decisiveChart"></div></article>
+        <article><h3>市場操作の対象回数</h3><p>AIが実際に動かした相場。固定色は0回になる。</p><div id="targetChart"></div></article>
+      </div>
+      <article class="highlight"><h3>注目の一戦</h3><div id="highlightGame"></div></article>
+    </section>
+  </main>
+
+  <footer>Gem Market Lab · 条件Eを初期設定として搭載</footer>
+  <script src="app.js"></script>
+</body>
+</html>
