@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const BUILD_VERSION = "20261209-6";
+const BUILD_VERSION = "20261210-7";
 const colors = {red:"#dc554e",blue:"#3974c5",green:"#1f9d73",yellow:"#d7a80d",black:"#343a40",white:"#aab4b0"};
 const labels = {red:"赤",blue:"青",green:"緑",yellow:"黄",black:"黒",white:"白"};
 const colorOrder = ["red","blue","green","yellow","black","white"];
