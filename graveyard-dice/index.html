@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="墓地サイコロゲームのルールを自由に変更して適応AIで比較できるシミュレーター">
+  <title>墓地サイコロ研究所</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">GRAVEYARD DICE LAB</p>
+      <h1>墓地サイコロ研究所</h1>
+      <p class="lead">ルールをいじって、適応AI同士を何千戦も戦わせる。</p>
+    </div>
+    <div class="hero-dice" aria-hidden="true"><span>⚄</span><span>⚂</span><span>☠</span></div>
+  </header>
+
+  <main>
+    <section class="panel preset-bar">
+      <div>
+        <span class="section-kicker">PRESET</span>
+        <h2>ルールセット</h2>
+      </div>
+      <div class="row wrap">
+        <select id="presetSelect" aria-label="プリセット">
+          <option value="recommended">暫定ルール Ver.1</option>
+          <option value="simple">シンプル版</option>
+          <option value="chaos">大荒れ版</option>
+        </select>
+        <button id="applyPreset" class="secondary">読み込む</button>
+        <button id="copyConfig" class="ghost">設定JSONをコピー</button>
+        <button id="pasteConfig" class="ghost">JSONから復元</button>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="panel settings">
+        <div class="panel-heading">
+          <div><span class="section-kicker">RULES</span><h2>シミュレーション設定</h2></div>
+          <button id="resetButton" class="text-button">初期設定に戻す</button>
+        </div>
+
+        <details open>
+          <summary>基本設定</summary>
+          <div class="field-grid">
+            <label>プレイヤー数<input id="players" type="number" min="2" max="6" value="4"></label>
+            <label>試合数<input id="games" type="number" min="100" max="50000" step="100" value="5000"></label>
+            <label>初期ライフ（6面ダイス）<input id="initialDice" type="number" min="3" max="30" value="10"></label>
+            <label>最大ラウンド<input id="maxRounds" type="number" min="10" max="200" value="60"></label>
+            <label>乱数シード<input id="seed" type="number" value="20261210"></label>
+            <label>宣言方式
+              <select id="declarationMode"><option value="sequential">時計回りに公開宣言</option><option value="simultaneous">同時に秘密宣言</option></select>
+            </label>
+          </div>
+        </details>
+
+        <details open>
+          <summary>振るダイス数・AI</summary>
+          <div class="field-grid">
+            <label>最小個数<input id="minRoll" type="number" min="1" max="10" value="1"></label>
+            <label>最大個数<input id="maxRoll" type="number" min="1" max="15" value="5"></label>
+            <label>通常ダイスの面数<input id="dieSides" type="number" min="4" max="12" value="6"></label>
+            <label>AI思考精度
+              <select id="aiSamples"><option value="24">高速（24試行/候補）</option><option value="64" selected>標準（64試行/候補）</option><option value="160">精密（160試行/候補）</option></select>
+            </label>
+            <label>AIの目的
+              <select id="aiStyle"><option value="survival">生存を最優先</option><option value="balanced" selected>勝利と生存のバランス</option><option value="greedy">1位ボーナス重視</option></select>
+            </label>
+            <label class="check"><input id="adaptiveAI" type="checkbox" checked>毎ターン全候補を比較する</label>
+          </div>
+          <p class="hint">適応AIは現在のライフ、墓地、手番、公開済みの宣言を使い、選択可能な全個数をモンテカルロ比較します。</p>
+        </details>
+
+        <details open>
+          <summary>墓地に送る条件</summary>
+          <div class="field-grid">
+            <label>重複時
+              <select id="duplicateRule"><option value="extras">2個目以降を墓地へ</option><option value="all">重複した出目をすべて墓地へ</option><option value="none">重複ペナルティなし</option></select>
+            </label>
+            <label>最下位が送る個数<input id="lastPenalty" type="number" min="0" max="5" value="1"></label>
+            <label>同点最下位
+              <select id="lastTieRule"><option value="mostDice">宣言数が多い人</option><option value="all">同点者全員</option><option value="random">ランダムで1人</option></select>
+            </label>
+            <label>脱落判定
+              <select id="eliminationTiming"><option value="immediate">各処理の直後</option><option value="roundEnd">ラウンド終了時</option></select>
+            </label>
+          </div>
+        </details>
+
+        <details>
+          <summary>墓地ボーナス</summary>
+          <div class="field-grid">
+            <label class="check"><input id="graveBonusEnabled" type="checkbox" checked>墓地ボーナスを使う</label>
+            <label>必要個数（カンマ区切り）<input id="graveThresholds" type="text" value="1,2,3,4,5,6"></label>
+            <label>加点（カンマ区切り）<input id="graveValues" type="text" value="1,2,3,4,5,6"></label>
+            <label>完成ボーナス
+              <select id="graveBonusMode"><option value="persistent">毎ラウンド加点</option><option value="once">完成時に1回だけ</option></select>
+            </label>
+          </div>
+        </details>
+
+        <details open>
+          <summary>10面ダイス・スタートプレイヤー</summary>
+          <div class="field-grid">
+            <label class="check"><input id="markerDieEnabled" type="checkbox" checked>スタートプレイヤーが特殊ダイスを使う</label>
+            <label>特殊ダイスの面数<input id="markerSides" type="number" min="6" max="20" value="10"></label>
+            <label>単独1位でない時の追加埋葬<input id="markerCurse" type="number" min="0" max="5" value="1"></label>
+            <label>マーカーの移動
+              <select id="markerMove"><option value="clockwise">生存者へ時計回り</option><option value="last">前ラウンド最下位へ</option><option value="winner">前ラウンド1位へ</option></select>
+            </label>
+          </div>
+        </details>
+
+        <details>
+          <summary>1位ボーナス</summary>
+          <div class="field-grid">
+            <label class="check"><input id="firstBonusEnabled" type="checkbox" checked>単独1位に墓地整理を与える</label>
+            <label class="check"><input id="firstRequireMax" type="checkbox" checked>最多個数を振った時だけ</label>
+            <label>少数時の移動数<input id="firstMoveLow" type="number" min="0" max="5" value="1"></label>
+            <label>大量時の移動数<input id="firstMoveHigh" type="number" min="0" max="5" value="2"></label>
+            <label>「大量」の境界<input id="firstMoveBoundary" type="number" min="2" max="10" value="4"></label>
+          </div>
+        </details>
+
+        <button id="runButton" class="primary"><span>シミュレーション開始</span><small>適応AIで実行</small></button>
+        <button id="cancelButton" class="danger hidden">中止する</button>
+      </section>
+
+      <section class="results-column">
+        <section class="panel status-card" id="statusCard">
+          <div class="status-top"><div><span class="section-kicker">STATUS</span><h2 id="statusTitle">準備完了</h2></div><strong id="progressText">0%</strong></div>
+          <div class="progress"><div id="progressBar"></div></div>
+          <p id="statusMessage">設定を調整してシミュレーションを開始してな。</p>
+        </section>
+
+        <section class="panel hidden" id="resultPanel">
+          <div class="panel-heading"><div><span class="section-kicker">RESULT</span><h2>結果</h2></div><button id="downloadCsv" class="ghost">CSV保存</button></div>
+          <div class="metrics" id="metrics"></div>
+          <h3>プレイヤー別勝率</h3>
+          <div id="winChart" class="bar-chart"></div>
+          <h3>宣言したダイス数</h3>
+          <div id="rollChart" class="bar-chart compact"></div>
+          <h3>残りライフ別のAI選択</h3>
+          <div class="table-wrap"><table id="lifeChoiceTable"></table></div>
+          <h3>所感</h3>
+          <ul id="insights" class="insights"></ul>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading"><div><span class="section-kicker">COMPARE</span><h2>比較履歴</h2></div><button id="clearHistory" class="text-button">履歴を消す</button></div>
+          <div id="history" class="history-empty">実行結果がここに最大6件残ります。</div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <footer>墓地サイコロ研究所 — ルールはまだ生きている。</footer>
+  <script src="app.js"></script>
+</body>
+</html>
