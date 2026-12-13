@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const BUILD_VERSION = "20261210-7";
+const BUILD_VERSION = "20261213-1";
 const colors = {red:"#dc554e",blue:"#3974c5",green:"#1f9d73",yellow:"#d7a80d",black:"#343a40",white:"#aab4b0"};
 const labels = {red:"赤",blue:"青",green:"緑",yellow:"黄",black:"黒",white:"白"};
 const colorOrder = ["red","blue","green","yellow","black","white"];
@@ -22,6 +22,7 @@ function setConfig(config) {
   $("purplePoints").value=config.purple.points_each;
   $("cardsPerPlayer").value=config.ending.cards_per_player;
   $("emptyColors").value=config.ending.empty_market_colors;
+  $("basePoints").value=config.base_points??0;
   $("whiteSetSize").value=config.bonuses.white_set.size;
   $("whiteSetPoints").value=config.bonuses.white_set.points;
   $("rainbowPoints").value=config.bonuses.rainbow_set.points;
@@ -49,6 +50,7 @@ function currentConfig() {
   config.games_per_player_count=Number($("games").value);
   config.players=[...document.querySelectorAll('input[name="players"]:checked')].map(input=>Number(input.value));
   config.tracks=tracksFromTable();
+  config.base_points=Number($("basePoints").value);
   config.market_operation.max_colors_per_action=Number($("maxColors").value);
   config.market_operation.same_color_spaces=Number($("sameSpaces").value);
   config.market_operation.different_color_spaces=Number($("differentSpaces").value);
@@ -158,4 +160,5 @@ $("downloadAnalysis").onclick=()=>download("gem-market-analysis.json",JSON.strin
 $("downloadGames").onclick=()=>download("gem-market-games.jsonl",latest.rows.map(r=>JSON.stringify(r)).join("\n")+"\n","application/x-ndjson");
 $("configEditor").addEventListener("input",()=>{$("configError").textContent=""});
 $("tracksEditor").addEventListener("input",syncTracksToJson);
+$("positivePreset").onclick=()=>{const c=currentConfig(); c.base_points=3; for(const k of ["red","blue","black"]) c.tracks[k]=c.tracks[k].map((v,i)=>i<3?Math.min(v,-4):Math.max(v,0)); c.tracks.green=c.tracks.green.map(v=>Math.max(v,0)); setConfig(c);};
 loadConfig().catch(e=>$("configError").textContent=e.message); makeWorker();
