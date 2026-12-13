@@ -39,7 +39,7 @@ def bonus_function(config):
 
 def configure_market(config):
     gm.setup("far1", "40")
-    gm.TRACKS = np.array([config["tracks"][c] for c in COLORS], dtype=int)
+    gm.TRACKS = np.array([config["tracks"][c] for c in COLORS], dtype=int) + int(config.get("base_points", 0))
     if gm.TRACKS.shape[1] % 2 != 1:
         raise ValueError("Every track must have the same odd number of positions")
     gm.FUT = np.zeros_like(gm.TRACKS, dtype=float)
